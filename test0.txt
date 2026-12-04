@@ -1,0 +1,55 @@
+% 1. 設定輸入與輸出資料夾
+inputFolder = 'train'
+outputFolder = 'output';
+
+%f ~exist(outputFolder, 'dir')
+%    mkdir(outputFolder);
+%end
+
+imageFiles = dir(fullfile(inputFolder, '*.png'));
+imageFiles = imageFiles(~[imageFiles.isdir]);
+
+% 設定統一影像尺寸 [高度, 寬度]
+targetSize = [640, 640]; 
+vectors = []; % 用於存放所有圖片向量的矩陣 (每列代表一張圖片)
+
+% 迴圈讀取並轉為向量
+for i = 1:numel(imageFiles)
+    fileName = fullfile(inputFolder, imageFiles(i).name);
+    
+    %if exist(fileName, 'file')
+        % 讀取圖片
+    img = imread(fileName);
+
+    % 調整圖片尺寸
+    imgResized = imresize(img, targetSize);
+
+    % 轉成 double 並正規化到 [0, 1]
+    imgNormalized = im2double(imgResized);
+
+    % 展平成向量
+    vec = imgNormalized(:)';
+
+    % 存入矩陣
+    vectors = [vectors; vec];
+
+    fprintf('%s 處理完成，向量長度: %d\n', imageFiles(i).name, numel(vec));
+end
+
+disp('所有 PNG 檔案已成功轉存為向量格式！');
+
+% 轉置 
+vectors = vectors.';
+
+
+% vector 1到50 column的平均向量
+men_meanVector = mean(vectors(:, 1:100), 1);
+women_meanVector = mean(vectors(:, 101:200), 1);
+
+disp('男性與女性影像向量的平均向量已計算完成。');
+
+% men_meanVector 的 covariance
+men_covariance = cov(vectors(:, 1:100));
+women_covariance = cov(vectors(:, 101:200));
+
+disp('男性與女性影像向量的共變異數矩陣已計算完成。');
