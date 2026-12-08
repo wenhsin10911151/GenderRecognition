@@ -20,9 +20,13 @@
     {'filename'}    {'label'}
 
 圖片總數：200
+
 男性數量：100
+
 女性數量：100
+
 Label 建立完成！
+
 
 ===== Stage 1: Dataset preparation =====
 
@@ -57,8 +61,11 @@ CSV variable names:
 All images processed successfully!
 
 Image loading time: 14.8002 seconds
+
 X: 200 x 409600, Y: 200 x 1
+
 Male: 100, Female: 100
+
   Name             Size                    Bytes  Class     Attributes
 
   X              200x409600            327680000  single              
