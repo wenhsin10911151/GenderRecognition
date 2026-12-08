@@ -1,6 +1,6 @@
 # PCA使用說明
 ## 確保資料夾內有
-'makeLabelFile.m', 'loadDataset.m', 'createFolds.m', 'fitPCA.m', 'transformPCA.m', 'cropFace.m', 以及 train ( ps.去ecourse2下載 )
+'pca.m', 'makeLabelFile.m', 'loadDataset.m', 'createFolds.m', 'fitPCA.m', 'transformPCA.m', 'cropFace.m', 以及 train ( ps.去ecourse2下載 )
 
 ## 直接執行pca.m
 以下預期輸出結果:
