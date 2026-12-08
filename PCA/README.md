@@ -1,4 +1,4 @@
-# 前置
+# PCA使用說明
 ## 確保資料夾內有
 'makeLabelFile.m', 'loadDataset.m', 'createFolds.m', 'fitPCA.m', 'transformPCA.m', 'cropFace.m', 以及 train ( ps.去ecourse2下載 )
 
