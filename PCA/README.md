@@ -25,9 +25,13 @@
 Label 建立完成！
 
 ===== Stage 1: Dataset preparation =====
+
 CSV file path:
+
 C:\Users\lab401b\Desktop\GenderRecognition\PCA\train_labels.csv
+
 CSV variable names:
+
     {'filename'}    {'label'}
 
        filename       label
