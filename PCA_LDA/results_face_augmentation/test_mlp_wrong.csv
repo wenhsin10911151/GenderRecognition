@@ -1,0 +1,10 @@
+ID,Filename,TruthLabel,BayesLabel,BayesResult,MLPLabel,MLPResult,Truth,BayesPrediction,MLPPrediction,BayesScore,MLPScore,FaceStatus,FaceCount,LDAFeature
+20,man_120_1.jpg,Male,Female,Wrong,Female,Wrong,-1,1,1,3.88770471596692,0.522763693712724,Aligned,1,0.231663389960827
+22,man_122_1.jpg,Male,Female,Wrong,Female,Wrong,-1,1,1,13.0652797263449,1.66771145672476,Aligned,2,0.850672606727847
+44,man_144_1.jpg,Male,Female,Wrong,Female,Wrong,-1,1,1,8.97209358049902,1.20965893756854,Aligned,2,0.577925449597277
+54,woman_104_1.jpg,Female,Male,Wrong,Male,Wrong,1,-1,-1,-2.7864622954573,-0.485551407340939,Aligned,1,-0.236439582974579
+61,woman_111_1.jpg,Female,Male,Wrong,Male,Wrong,1,-1,-1,-5.14326792223079,-0.835461267282391,Aligned,1,-0.405693174620864
+65,woman_115_1.jpg,Female,Male,Wrong,Male,Wrong,1,-1,-1,-1.17968629661437,-0.241032106622644,Aligned,1,-0.122264186220414
+75,woman_125_1.jpg,Female,Male,Wrong,Male,Wrong,1,-1,-1,-18.6152458146602,-2.33264851497612,Aligned,1,-1.41809519546632
+79,woman_129_1.jpg,Female,Female,Correct,Male,Wrong,1,1,-1,0.0323352605860192,-0.0556428139512238,Aligned,1,-0.0367736338161099
+92,woman_142_1.jpg,Female,Male,Wrong,Male,Wrong,1,-1,-1,-2.55927852849985,-0.451170849396215,Aligned,1,-0.220237232672857

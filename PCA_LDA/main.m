@@ -6,14 +6,27 @@ root = fileparts(mfilename('fullpath')); % 程式所在資料夾
 trainFolder = fullfile(root,'train');    % 訓練資料夾
 testFolder = fullfile(root,'test');     % 獨立測試圖片資料夾
 imageSize = [128 128];                   % 對齊後的人臉影像尺寸
-Kmax = Inf;                             % PCA 上限：自動使用 N-C 或更少
+Kmax = 80;                             % PCA 上限：依增強前 Noriginal-C 控制
 H = 8;                                  % 隱藏神經元數量
-epochs = 1000;                         % MLP 訓練輪數
-eta = 0.1;                              % 學習率
+epochs = 100;                         % MLP 訓練輪數
+eta = 0.05;                              % 學習率
 seed = 42;                              % 固定亂數種子
 runTest = true;                         % 預設執行五折後，再用全部 train 預測 test
 printEvery = 1;                         % 每幾輪印出一次，CSV 保存全部輪數
-out = fullfile(root,'results_face_preprocessing'); % 新資料夾，保留舊實驗結果
+out = fullfile(root,'results_face_augmentation'); % 新資料夾，保留舊實驗結果
+% [新增] 每張原圖額外產生 2 張；設為 0 可停用增強。
+aug.perImage = 2;
+aug.flipProbability = 0.5;
+aug.rotationDegrees = 5;
+aug.translationPixels = 3;
+aug.brightnessDelta = 0.05;       % [0,1] 灰階的加減量
+aug.blurProbability = 0.5;
+aug.blurSigmaRange = [0.4 0.8];
+aug.noiseProbability = 0.5;
+aug.noiseStd = 0.01;
+aug.seed = seed+10000;            % 獨立亂數流，不改變分折或 MLP 初始化
+assert(isscalar(aug.perImage) && isfinite(aug.perImage) && ...
+    aug.perImage>=0 && aug.perImage==floor(aug.perImage),'aug.perImage 必須為非負整數');
 assert(exist('vision.CascadeObjectDetector','class')==8,'需要 Computer Vision Toolbox');
 if ~isfolder(out)
     mkdir(out);                         % 建立輸出資料夾
@@ -43,6 +56,7 @@ n = numel(names);                       % 自動取得圖片數量
 assert(n>0,'沒有訓練圖片');
 D = prod(imageSize);                    % 每張圖片的特徵數
 X = zeros(n,D);                         % 每張照片一列
+Xaligned = zeros(n,D);                  % [新增] 遮罩前對齊圖，只供訓練增強
 id = (1:n)';                            % 每張照片自己的獨立 ID
 % 逐張保存處理後的臉部圖，以及偵測/對齊狀態（不讀標籤）。
 trainPreview = fullfile(out,'faces_train');
@@ -52,7 +66,8 @@ trainFaceCount = zeros(n,1);
 for i = 1:n
     [im,map] = imread(fullfile(trainFolder,char(names(i))));
     if ~isempty(map), im = ind2rgb(im,map); end
-    [X(i,:),face,trainStatus(i),trainFaceCount(i)] = preprocessFace(im,imageSize);
+    [X(i,:),face,trainStatus(i),trainFaceCount(i),aligned] = preprocessFace(im,imageSize);
+    Xaligned(i,:) = aligned(:)';
     imwrite(face,fullfile(trainPreview,char(names(i)+".png")));
     fprintf('Train %d/%d: %s | %s\n',i,n,names(i),trainStatus(i));
 end
@@ -105,6 +120,9 @@ pred = nan(n,2);                       % 每張照片的兩種折外預測
 score = nan(n,2);                      % 每張照片的兩種折外分數
 history = zeros(5*epochs,6);           % 所有折的逐輪數據
 rocFig = figure('Name','5-fold ROC');
+% [新增] 每次訓練一列，第 6 列（若有）為完整 train 的最終模型。
+augmentationStats = zeros(5+double(runTest),10);
+save(fullfile(out,'augmentation_config.mat'),'aug','seed','Kmax','imageSize');
 
 % 前5次為交叉驗證，第6次（選用）使用全部訓練資料建模
 for k = 1:(5+double(runTest))
@@ -124,6 +142,7 @@ for k = 1:(5+double(runTest))
         testNames = string({files.name})';
         valid = endsWith(lower(testNames),[".png" ".jpg" ".jpeg" ".bmp" ".tif" ".tiff"]);
         testNames = sort(testNames(valid));
+       
         assert(~isempty(testNames),'沒有測試圖片');
         Xva = zeros(numel(testNames),D);
         testPreview = fullfile(out,'faces_test');
@@ -145,7 +164,20 @@ for k = 1:(5+double(runTest))
             warning('部分 test 圖片未成功對齊或有多張臉，請檢查 faces_test 與 test_face_status.csv');
         end
     end
-    N = size(Xtr,1);                    % 本次訓練樣本數
+    % [新增] 分折完成後才增強；驗證/test 影像完全不進入增強函式。
+    Noriginal = size(Xtr,1);
+    if k<=5
+        alignedTrain = Xaligned(tr,:);
+    else
+        alignedTrain = Xaligned;
+    end
+    augTimer = tic;
+    [Xtr,ytr] = augmentFaces(Xtr,ytr,alignedTrain,imageSize,aug,aug.seed+k);
+    augmentationTime = toc(augTimer);
+    clear alignedTrain
+    N = size(Xtr,1);                    % 原圖 + 增強圖，供兩個分類器使用
+    fprintf('Run %d augmentation: original %d + added %d = %d | %.3f sec\n', ...
+        k,Noriginal,N-Noriginal,N,augmentationTime);
     Nv = size(Xva,1);                   % 本次預測樣本數
     C = numel(unique(ytr));             % 類別數
 
@@ -159,7 +191,7 @@ for k = 1:(5+double(runTest))
     [lambda,idx] = sort(diag(L),'descend'); % 特徵值由大到小
     U = U(:,idx);                      % 特徵向量同步排序
     tol = N*eps(max(lambda));          % 排除數值上接近零的特徵值
-    K = min([N-C,D,sum(lambda>tol),Kmax]); % Fisherfaces 中間維度上限
+    K = min([Noriginal-C,D,sum(lambda>tol),Kmax]); % Fisherfaces 中間維度上限
     initialK = K;
 
     %% 4. Fisher LDA：若 Sw 不可穩定求解，自動降低 PCA 維度
@@ -242,6 +274,14 @@ for k = 1:(5+double(runTest))
         b2hist(:,:,e) = b2;
     end
     mlpTrainTime = toc;
+    augmentationStats(k,:) = [k Noriginal N-Noriginal N augmentationTime ...
+        min([Noriginal-C,D,Kmax]) initialK K ...
+        augmentationTime+featureTime+bayesTrainTime ...
+        augmentationTime+featureTime+mlpTrainTime];
+    Taugmentation = array2table(augmentationStats(1:k,:),'VariableNames', ...
+        {'Run','NtrainOriginal','NtrainAdded','NtrainTotal','Augmentation_sec', ...
+        'PCA_cap','PCA_initial_dim','PCA_final_dim','BayesTrainWithAug_sec','MLPTrainWithAug_sec'});
+    writetable(Taugmentation,fullfile(out,'augmentation_stats.csv'));
 
     %% 7. 預測：只接收圖片，不使用驗證答案
     tic;
@@ -278,7 +318,7 @@ for k = 1:(5+double(runTest))
         % 選用 CSV：僅補充無法由檔名前綴判斷的圖片
         labelPath = fullfile(testFolder,'labels.csv');
         if any(isnan(yv)) && isfile(labelPath)
-            L = readtable(labelPath,'TextType','string');
+            L = readtable(labelPath,'Delimiter',',','ReadVariableNames',true,'TextType','string');
             assert(all(ismember({'Filename','Label'},L.Properties.VariableNames)),'CSV 欄位須為 Filename,Label');
             keys = strtrim(string(L.Filename));
             assert(~any(ismissing(keys)) && numel(unique(keys))==numel(keys),'CSV 檔名不可遺漏或重複');
@@ -434,6 +474,10 @@ for k = 1:(5+double(runTest))
         testResult.NAligned = repmat(sum(testStatus=="Aligned"),2,1);
         testResult.NFaceFallback = repmat(sum(testStatus=="NoFace_CenterFallback"),2,1);
         testResult.NEyeFallback = repmat(sum(testStatus=="NoEyes_FaceCropFallback"),2,1);
+        testResult.NtrainOriginal = repmat(Noriginal,2,1);
+        testResult.NtrainAdded = repmat(N-Noriginal,2,1);
+        testResult.Augmentation_sec = repmat(augmentationTime,2,1);
+        testResult.TrainWithAug_sec = testResult.Train_sec+augmentationTime;
         writetable(testResult,fullfile(out,'test_summary.csv'));
 
         % 保存獨立 test ROC；如果缺少兩類答案，移除過期圖表與座標
@@ -508,7 +552,7 @@ for k = 1:(5+double(runTest))
         disp(Ttest(bayesWrong,{'Filename','TruthLabel','BayesLabel','BayesResult'}));
         fprintf('MLP misclassified images:\n');
         disp(Ttest(mlpWrong,{'Filename','TruthLabel','MLPLabel','MLPResult'}));
-        save(fullfile(out,'final_model.mat'),'Wopt','bias','mu','K','imageSize','muM','muF','varM','varF','priorM','priorF','zMean','zStd','W1','b1','W2','b2');
+        save(fullfile(out,'final_model.mat'),'Wopt','bias','mu','K','imageSize','muM','muF','varM','varF','priorM','priorF','zMean','zStd','W1','b1','W2','b2','aug','seed','Noriginal','N','Kmax','augmentationTime');
         disp(Ttest);
         disp(testResult);
         fprintf('Independent test files saved in: %s\n',out);
@@ -520,6 +564,11 @@ end
 T = array2table(rows,'VariableNames',{'Fold','Method','Ntrain','Nval','PCA_dim','LDA_dim','Accuracy_pct','AUC','TrainAccuracy_pct','ClassifierParams','Train_sec','Infer_sec_per_image'});
 T.ProjectionParams = repmat(D+1,height(T),1); % 合併投影權重及偏置
 T.StandardizationParams = 2*(T.Method==4);   % MLP 標準化參數
+% 原 Train_sec 保留原定義（特徵學習 + 分類器）；新欄位含增強時間。
+T.NtrainOriginal = augmentationStats(T.Fold,2);
+T.NtrainAdded = augmentationStats(T.Fold,3);
+T.Augmentation_sec = augmentationStats(T.Fold,5);
+T.TrainWithAug_sec = T.Train_sec+T.Augmentation_sec;
 writetable(T,fullfile(out,'cv_results.csv'));
 assert(all(isfinite(pred(:))),'部分照片未完成折外預測');
 Tpred = table(id,names,y,fold,pred(:,1),pred(:,2),score(:,1),score(:,2),'VariableNames',{'ID','Filename','Truth','Fold','BayesPrediction','MLPPrediction','BayesScore','MLPScore'});
@@ -533,6 +582,8 @@ for j = 1:2
     summary(j,:) = [method mean(r.Accuracy_pct) std(r.Accuracy_pct) 100*mean(pred(:,j)==y) mean(r.AUC) mean(r.Train_sec) mean(r.Infer_sec_per_image)];
 end
 S = array2table(summary,'VariableNames',{'Method','MeanAccuracy_pct','StdAccuracy_pct','OverallAccuracy_pct','MeanAUC','MeanTrain_sec','MeanInfer_sec_per_image'});
+S.MeanAugmentation_sec = repmat(mean(augmentationStats(1:5,5)),2,1);
+S.MeanTrainWithAug_sec = S.MeanTrain_sec+S.MeanAugmentation_sec;
 writetable(S,fullfile(out,'cv_summary.csv'));
 disp(S);                             % 方法2=Bayes，方法4=MLP
 E = array2table(history,'VariableNames',{'Fold','Epoch','TrainLoss','TrainAccuracy_pct','ValLoss','ValAccuracy_pct'});
@@ -567,7 +618,7 @@ end
 %% 12. 本地函式：人臉前處理（與主程式放在同一個 main.m）
 % 下方 function 由上方 train 和 test 讀圖區段呼叫。
 % 不需要另外建立 preprocessFace.m。
-function [feature,faceMasked,status,faceCount] = preprocessFace(im,imageSize)
+function [feature,faceMasked,status,faceCount,faceAligned] = preprocessFace(im,imageSize)
 % 統一人臉前處理：灰階、人臉偵測、雙眼定位、對齊裁切、固定遮罩、攤平。
 % Input: im = 一張 RGB 或灰階圖片；imageSize = [高度 寬度]，預設由 main 設為 128x128。
 % Output: feature = 1 x prod(imageSize)；faceMasked = 處理後灰階圖；
@@ -681,4 +732,55 @@ faceMasked(~mask) = 0; % 遮罩外所有像素固定為0，不提供變化資訊
 
 %% 6. 攤平為 PCA / LDA 可直接使用的橫向向量
 feature = faceMasked(:)';
+end
+
+%% 13. [新增] 各 fold 的訓練資料增強（保留全部原圖）
+function [Xaug,yaug] = augmentFaces(Xoriginal,yoriginal,Xaligned,imageSize,aug,randomSeed)
+% 在遮罩前對齊圖上變換，再套用與 preprocessFace 相同的固定遮罩。
+% 不接收 validation/test，也不擬合任何驗證資料的統計量。
+Noriginal = size(Xoriginal,1);
+D = prod(imageSize);
+assert(isequal(size(Xoriginal),size(Xaligned)) && size(Xoriginal,2)==D, ...
+    '增強輸入尺寸不符');
+assert(numel(yoriginal)==Noriginal,'增強輸入標籤數量不符');
+Xaug = zeros(Noriginal*(aug.perImage+1),D,'like',Xoriginal);
+Xaug(1:Noriginal,:) = Xoriginal; % 原始遮罩圖逐值保留
+yaug = repmat(yoriginal(:),aug.perImage+1,1);
+if aug.perImage==0, return; end
+stream = RandStream('mt19937ar','Seed',randomSeed);
+[xx,yy] = meshgrid(linspace(0,1,imageSize(2)),linspace(0,1,imageSize(1)));
+mask = ((xx-0.50)/0.40).^2+((yy-0.55)/0.43).^2<=1;
+mask = mask & yy>=0.20;
+[gridX,gridY] = meshgrid(1:imageSize(2),1:imageSize(1));
+centerX = (imageSize(2)+1)/2;
+centerY = (imageSize(1)+1)/2;
+for a = 1:aug.perImage
+    for i = 1:Noriginal
+        I = reshape(Xaligned(i,:),imageSize);
+        if rand(stream)<aug.flipProbability, I = fliplr(I); end
+        angle = (2*rand(stream)-1)*aug.rotationDegrees;
+        dx = (2*rand(stream)-1)*aug.translationPixels;
+        dy = (2*rand(stream)-1)*aug.translationPixels;
+        % 反向取樣，一次完成旋轉和平移，避免多次插值。
+        u = gridX-centerX-dx;
+        v = gridY-centerY-dy;
+        srcX = cosd(angle)*u+sind(angle)*v+centerX;
+        srcY = -sind(angle)*u+cosd(angle)*v+centerY;
+        % 邊界複製，避免新增黑色三角形。
+        srcX = min(max(srcX,1),imageSize(2));
+        srcY = min(max(srcY,1),imageSize(1));
+        I = interp2(I,srcX,srcY,'linear');
+        I = I+(2*rand(stream)-1)*aug.brightnessDelta;
+        if rand(stream)<aug.blurProbability
+            sigma = aug.blurSigmaRange(1)+rand(stream)*diff(aug.blurSigmaRange);
+            I = imgaussfilt(I,sigma,'Padding','replicate');
+        end
+        if rand(stream)<aug.noiseProbability
+            I = I+aug.noiseStd*randn(stream,imageSize);
+        end
+        I = min(max(I,0),1);
+        I(~mask) = 0;
+        Xaug(a*Noriginal+i,:) = I(:)';
+    end
+end
 end
