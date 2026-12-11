@@ -1,0 +1,7 @@
+Method,Classifier,Ntrain,Ntest,Nlabeled,Nunknown,Nmale,Nfemale,PCA_dim,LDA_dim,Correct,Wrong,Accuracy_pct,AUC,ClassifierParams,StandardizationParams,ProjectionParams,Train_sec,Infer_sec_per_image,FeatureExtractor,Feature_dim,LossFunction,OutputActivation,NAligned,NFaceFallback,NEyeFallback,NtrainOriginal,NtrainAdded,Augmentation_sec,TrainWithAug_sec,Kmax
+4,LDA+MLP (SE),600,100,100,0,50,50,40,1,77,23,77,0.9096,34,2,16385,0.0841691,5.748e-06,LDA,1,Squared Error,Scaled Tanh,100,0,0,200,400,0.4905378,0.5747069,40
+4,LDA+MLP (CE),600,100,100,0,50,50,40,1,78,22,78,0.9096,34,2,16385,0.0860951,5.694e-06,LDA,1,Categorical Cross-Entropy,Softmax,100,0,0,200,400,0.4905378,0.5766329,40
+4,LDA+MLP (BCE),600,100,100,0,50,50,40,1,78,22,78,0.9096,34,2,16385,0.0855794,5.882e-06,LDA,1,Binary Cross-Entropy,Sigmoid,100,0,0,200,400,0.4905378,0.5761172,40
+3,PCA+MLP (SE),600,100,100,0,50,50,40,0,85,15,85,0.936,346,80,655400,0.0883803,1.1263e-05,PCA,40,Squared Error,Scaled Tanh,100,0,0,200,400,0.4905378,0.5789181,40
+3,PCA+MLP (CE),600,100,100,0,50,50,40,0,83,17,83,0.9336,346,80,655400,0.0902354,1.1283e-05,PCA,40,Categorical Cross-Entropy,Softmax,100,0,0,200,400,0.4905378,0.5807732,40
+3,PCA+MLP (BCE),600,100,100,0,50,50,40,0,84,16,84,0.9316,346,80,655400,0.0898673,1.133e-05,PCA,40,Binary Cross-Entropy,Sigmoid,100,0,0,200,400,0.4905378,0.5804051,40

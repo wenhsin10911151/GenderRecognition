@@ -1,0 +1,7 @@
+Method,MeanAccuracy_pct,StdAccuracy_pct,OverallAccuracy_pct,MeanAUC,MeanTrain_sec,MeanInfer_sec_per_image,ClassifierParams,ProjectionParams,StandardizationParams,MeanFeature_dim,MinFeature_dim,MaxFeature_dim,MeanPCA_dim,Classifier,FeatureExtractor,LossFunction,OutputActivation,MeanAugmentation_sec,MeanTrainWithAug_sec,Kmax,MinPCA_dim,MaxPCA_dim
+4,98.5,2.23606797749979,98.5,0.9995,0.0841076,3.2164e-05,34,16385,2,1,1,1,20,LDA+MLP (SE),LDA,Squared Error,Scaled Tanh,0.32906442,0.41317202,20,20,20
+4,98.5,2.23606797749979,98.5,0.9995,0.07255332,2.9265e-05,34,16385,2,1,1,1,20,LDA+MLP (CE),LDA,Categorical Cross-Entropy,Softmax,0.32906442,0.40161774,20,20,20
+4,98.5,2.23606797749979,98.5,0.9995,0.07034912,3.38275e-05,34,16385,2,1,1,1,20,LDA+MLP (BCE),LDA,Binary Cross-Entropy,Sigmoid,0.32906442,0.39941354,20,20,20
+3,99,1.36930639376292,99,0.9995,0.06385354,3.09075e-05,186,327700,40,20,20,20,20,PCA+MLP (SE),PCA,Squared Error,Scaled Tanh,0.32906442,0.39291796,20,20,20
+3,98.5,2.23606797749979,98.5,0.9995,0.06469142,3.0829e-05,186,327700,40,20,20,20,20,PCA+MLP (CE),PCA,Categorical Cross-Entropy,Softmax,0.32906442,0.39375584,20,20,20
+3,98.5,2.23606797749979,98.5,0.9995,0.0646854,3.4956e-05,186,327700,40,20,20,20,20,PCA+MLP (BCE),PCA,Binary Cross-Entropy,Sigmoid,0.32906442,0.39374982,20,20,20
