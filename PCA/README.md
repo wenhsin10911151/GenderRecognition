@@ -73,54 +73,89 @@ Male: 100, Female: 100
   filenames      200x1                     14112  string              
 
 Dataset check passed!
+
 Mean image check passed, error = 2.68e-07
 
 ===== Stage 2: Group-based 5-fold CV =====
+
 Fold 1: Training 160, Validation 40, Overlapping groups: 0
+
 Fold 2: Training 160, Validation 40, Overlapping groups: 0
+
 Fold 3: Training 160, Validation 40, Overlapping groups: 0
+
 Fold 4: Training 160, Validation 40, Overlapping groups: 0
+
 Fold 5: Training 160, Validation 40, Overlapping groups: 0
+
 All folds passed!
+
 Cross Validation folds saved!
 
 ===== Stage 4: PCA cross-validation =====
 
 ===== Processing Fold 1 =====
+
 Training size: 160 x 20
+
 Validation size: 40 x 20
+
 PCA Training Time: 0.5534 seconds
+
 Training Projection Time: 0.2396 seconds
+
 Validation Projection Time: 0.0854 seconds
 
 ===== Processing Fold 2 =====
+
 Training size: 160 x 20
+
 Validation size: 40 x 20
+
 PCA Training Time: 0.5227 seconds
+
 Training Projection Time: 0.2373 seconds
+
 Validation Projection Time: 0.0855 seconds
 
 ===== Processing Fold 3 =====
+
 Training size: 160 x 20
+
 Validation size: 40 x 20
+
 PCA Training Time: 0.5351 seconds
+
 Training Projection Time: 0.2432 seconds
+
 Validation Projection Time: 0.0876 seconds
 
 ===== Processing Fold 4 =====
+
 Training size: 160 x 20
+
 Validation size: 40 x 20
+
 PCA Training Time: 0.5536 seconds
+
 Training Projection Time: 0.2440 seconds
+
 Validation Projection Time: 0.0917 seconds
 
 ===== Processing Fold 5 =====
+
 Training size: 160 x 20
+
 Validation size: 40 x 20
+
 PCA Training Time: 0.5467 seconds
+
 Training Projection Time: 0.2464 seconds
+
 Validation Projection Time: 0.0937 seconds
+
 Available PCA dimensions:
+
      5    10    20
 
 All CV output checks passed!
